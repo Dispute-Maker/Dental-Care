@@ -1,0 +1,6 @@
+{
+  "name": "Lumina Dental",
+  "description": "Modern dental care checkup scheduling and preventive dentistry clinic.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
