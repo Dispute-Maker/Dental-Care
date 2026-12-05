@@ -3,7 +3,11 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import express, {type Request, type Response} from 'express';
+import express, {
+  type NextFunction,
+  type Request,
+  type Response,
+} from 'express';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -32,21 +36,21 @@ interface CheckupPayload {
   notes: string;
 }
 
-function resolveWebhookUrl(): string {
+function resolveWebhookUrl(): {url?: string; error?: string} {
   const configured = process.env.N8N_WEBHOOK_URL?.trim();
   if (!configured) {
-    return DEFAULT_N8N_WEBHOOK_URL;
+    return {url: DEFAULT_N8N_WEBHOOK_URL};
   }
 
   let parsed: URL;
   try {
     parsed = new URL(configured);
   } catch {
-    return DEFAULT_N8N_WEBHOOK_URL;
+    return {error: 'Server configuration error: N8N_WEBHOOK_URL is not a valid URL.'};
   }
 
   if (parsed.protocol !== 'https:') {
-    return DEFAULT_N8N_WEBHOOK_URL;
+    return {error: 'Server configuration error: N8N_WEBHOOK_URL must use HTTPS.'};
   }
 
   const host = parsed.hostname.toLowerCase();
@@ -60,10 +64,12 @@ function resolveWebhookUrl(): string {
     /^172\.(1[6-9]|2\d|3[0-1])\./.test(host);
 
   if (isPrivateOrLocal) {
-    return DEFAULT_N8N_WEBHOOK_URL;
+    return {
+      error: 'Server configuration error: N8N_WEBHOOK_URL cannot target a private or local host.',
+    };
   }
 
-  return parsed.toString();
+  return {url: parsed.toString()};
 }
 
 function validateInquiryBody(body: unknown): {
@@ -138,9 +144,18 @@ function generateReferenceId(): string {
 
 async function startServer() {
   const app = express();
-  const port = Number(process.env.PORT) || 3000;
+  const parsedPort = Number(process.env.PORT);
+  const port =
+    Number.isInteger(parsedPort) && parsedPort > 0 ? parsedPort : 3000;
+
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1);
 
   app.use(express.json({limit: '16kb'}));
+
+  app.get('/api/health', (_req: Request, res: Response) => {
+    res.status(200).json({ok: true});
+  });
 
   app.post('/api/checkup-inquiry', async (req: Request, res: Response) => {
     const validated = validateInquiryBody(req.body);
@@ -153,9 +168,19 @@ async function startServer() {
       return;
     }
 
+    const webhookConfig = resolveWebhookUrl();
+    if (!webhookConfig.url) {
+      console.error(webhookConfig.error);
+      res.status(500).json({
+        ok: false,
+        error:
+          'Appointment booking is temporarily unavailable due to a server configuration issue. Please contact the administrator.',
+      });
+      return;
+    }
+
     const referenceId = generateReferenceId();
     const submittedAt = new Date().toISOString();
-    const webhookUrl = resolveWebhookUrl();
 
     const outboundPayload = {
       referenceId,
@@ -173,7 +198,7 @@ async function startServer() {
     const timeoutId = setTimeout(() => controller.abort(), 15_000);
 
     try {
-      const n8nResponse = await fetch(webhookUrl, {
+      const n8nResponse = await fetch(webhookConfig.url, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -215,7 +240,18 @@ async function startServer() {
     }
   });
 
-  if (process.env.NODE_ENV !== 'production') {
+  // Ensure unknown API routes never fall through to the frontend SPA HTML
+  app.all('/api/*', (_req: Request, res: Response) => {
+    res.status(404).json({
+      ok: false,
+      error: 'API route not found.',
+    });
+  });
+
+  const isDevelopment =
+    process.env.NODE_ENV === 'development' && process.env.RENDER !== 'true';
+
+  if (isDevelopment) {
     const {createServer: createViteServer} = await import('vite');
     const vite = await createViteServer({
       server: {middlewareMode: true},
@@ -224,19 +260,64 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir));
+    const indexFile = path.join(distDir, 'index.html');
+
+    app.use(express.static(distDir, {index: false}));
+
     app.get('*', (_req: Request, res: Response) => {
-      const indexFile = path.join(distDir, 'index.html');
       if (fs.existsSync(indexFile)) {
         res.sendFile(indexFile);
       } else {
-        res.status(404).send('Build output not found.');
+        res
+          .status(503)
+          .type('text/plain')
+          .send('Production build not found. Run "npm run build" before starting.');
       }
+    });
+
+    app.use((_req: Request, res: Response) => {
+      res.status(404).json({
+        ok: false,
+        error: 'Route not found.',
+      });
     });
   }
 
+  // Production-safe JSON error handler (e.g., malformed JSON or oversized body)
+  app.use(
+    (
+      err: Error & {status?: number; type?: string},
+      _req: Request,
+      res: Response,
+      _next: NextFunction,
+    ) => {
+      if (err.type === 'entity.too.large') {
+        res.status(413).json({
+          ok: false,
+          error: 'Request payload is too large.',
+        });
+        return;
+      }
+
+      if (err.status === 400 || err instanceof SyntaxError) {
+        res.status(400).json({
+          ok: false,
+          error: 'Invalid JSON request body.',
+        });
+        return;
+      }
+
+      console.error('Unhandled server error:', err.message);
+      res.status(500).json({
+        ok: false,
+        error: 'Internal server error.',
+      });
+    },
+  );
+
   app.listen(port, '0.0.0.0', () => {
-    console.log(`Dental Care server listening on http://0.0.0.0:${port}`);
+    const mode = isDevelopment ? 'development' : 'production';
+    console.log(`Dental Care server (${mode}) listening on http://0.0.0.0:${port}`);
   });
 }
 
