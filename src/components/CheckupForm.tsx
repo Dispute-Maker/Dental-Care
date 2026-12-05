@@ -133,6 +133,10 @@ export function CheckupForm({
         ok?: boolean;
         referenceId?: string;
         submittedAt?: string;
+        delivery?: {
+          n8n?: boolean;
+          appsScript?: boolean;
+        };
         error?: string;
         fieldErrors?: Record<string, string>;
       } | null;

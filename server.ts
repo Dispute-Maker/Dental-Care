@@ -27,6 +27,11 @@ const ALLOWED_TREATMENTS = new Set<string>([
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
+const REQUEST_TIMEOUT_MS = 15_000;
+
+const APPS_SCRIPT_PATH_PATTERN =
+  /^\/(?:a\/macros\/[^/]+\/)?macros\/s\/[^/]+\/(?:exec|dev)\/?$/i;
+
 interface CheckupPayload {
   name: string;
   email: string;
@@ -34,6 +39,24 @@ interface CheckupPayload {
   treatmentType: string;
   preferredDate: string;
   notes: string;
+}
+
+interface OutboundAppointmentPayload {
+  referenceId: string;
+  name: string;
+  email: string;
+  phone: string;
+  treatmentType: string;
+  preferredDate: string | null;
+  notes: string | null;
+  submittedAt: string;
+  source: string;
+}
+
+interface DeliveryOutcome {
+  ok: boolean;
+  isTimeout: boolean;
+  isConfigError?: boolean;
 }
 
 function resolveWebhookUrl(): {url?: string; error?: string} {
@@ -70,6 +93,159 @@ function resolveWebhookUrl(): {url?: string; error?: string} {
   }
 
   return {url: parsed.toString()};
+}
+
+function resolveAppsScriptUrl(): {url?: string; error?: string} {
+  const configured = process.env.APPS_SCRIPT_URL?.trim();
+  if (!configured) {
+    return {error: 'Server configuration error: APPS_SCRIPT_URL is not configured.'};
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(configured);
+  } catch {
+    return {error: 'Server configuration error: APPS_SCRIPT_URL is not a valid URL.'};
+  }
+
+  if (parsed.protocol !== 'https:') {
+    return {error: 'Server configuration error: APPS_SCRIPT_URL must use HTTPS.'};
+  }
+
+  if (parsed.hostname.toLowerCase() !== 'script.google.com') {
+    return {
+      error:
+        'Server configuration error: APPS_SCRIPT_URL must be hosted on script.google.com.',
+    };
+  }
+
+  if (!APPS_SCRIPT_PATH_PATTERN.test(parsed.pathname)) {
+    return {
+      error:
+        'Server configuration error: APPS_SCRIPT_URL must be a valid Google Apps Script Web App deployment URL.',
+    };
+  }
+
+  return {url: parsed.toString()};
+}
+
+async function sendToN8n(
+  payload: OutboundAppointmentPayload,
+): Promise<DeliveryOutcome> {
+  const webhookConfig = resolveWebhookUrl();
+  if (!webhookConfig.url) {
+    console.error(`[n8n] ${webhookConfig.error}`);
+    return {ok: false, isTimeout: false, isConfigError: true};
+  }
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(webhookConfig.url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      console.error(
+        `[n8n] Delivery failed for ${payload.referenceId} with HTTP ${response.status}.`,
+      );
+      return {ok: false, isTimeout: false};
+    }
+
+    return {ok: true, isTimeout: false};
+  } catch (error) {
+    const isAbort = error instanceof Error && error.name === 'AbortError';
+    console.error(
+      `[n8n] Delivery error for ${payload.referenceId}: ${
+        isAbort ? 'request timed out' : 'network request failed'
+      }.`,
+    );
+    return {ok: false, isTimeout: isAbort};
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+async function sendToAppsScript(
+  payload: OutboundAppointmentPayload,
+): Promise<DeliveryOutcome> {
+  const appsScriptConfig = resolveAppsScriptUrl();
+  if (!appsScriptConfig.url) {
+    console.error(`[appsScript] ${appsScriptConfig.error}`);
+    return {ok: false, isTimeout: false, isConfigError: true};
+  }
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(appsScriptConfig.url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+      redirect: 'follow',
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      console.error(
+        `[appsScript] Delivery failed for ${payload.referenceId} with HTTP ${response.status}.`,
+      );
+      return {ok: false, isTimeout: false};
+    }
+
+    const rawText = await response.text();
+    let parsedBody: unknown;
+    try {
+      parsedBody = JSON.parse(rawText);
+    } catch {
+      console.error(
+        `[appsScript] Delivery failed for ${payload.referenceId}: response body was not valid JSON.`,
+      );
+      return {ok: false, isTimeout: false};
+    }
+
+    const isSuccess =
+      Boolean(parsedBody) &&
+      typeof parsedBody === 'object' &&
+      !Array.isArray(parsedBody) &&
+      (parsedBody as {success?: unknown}).success === true;
+
+    if (!isSuccess) {
+      const scriptError =
+        parsedBody &&
+        typeof parsedBody === 'object' &&
+        typeof (parsedBody as {error?: unknown}).error === 'string'
+          ? (parsedBody as {error: string}).error
+          : 'response did not include success: true';
+      console.error(
+        `[appsScript] Delivery rejected for ${payload.referenceId}: ${scriptError}.`,
+      );
+      return {ok: false, isTimeout: false};
+    }
+
+    return {ok: true, isTimeout: false};
+  } catch (error) {
+    const isAbort = error instanceof Error && error.name === 'AbortError';
+    console.error(
+      `[appsScript] Delivery error for ${payload.referenceId}: ${
+        isAbort ? 'request timed out' : 'network request failed'
+      }.`,
+    );
+    return {ok: false, isTimeout: isAbort};
+  } finally {
+    clearTimeout(timeoutId);
+  }
 }
 
 function validateInquiryBody(body: unknown): {
@@ -168,21 +344,10 @@ async function startServer() {
       return;
     }
 
-    const webhookConfig = resolveWebhookUrl();
-    if (!webhookConfig.url) {
-      console.error(webhookConfig.error);
-      res.status(500).json({
-        ok: false,
-        error:
-          'Appointment booking is temporarily unavailable due to a server configuration issue. Please contact the administrator.',
-      });
-      return;
-    }
-
     const referenceId = generateReferenceId();
     const submittedAt = new Date().toISOString();
 
-    const outboundPayload = {
+    const outboundPayload: OutboundAppointmentPayload = {
       referenceId,
       name: validated.data.name,
       email: validated.data.email,
@@ -194,50 +359,74 @@ async function startServer() {
       source: 'Dental Care Website',
     };
 
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 15_000);
+    const [n8nSettled, appsScriptSettled] = await Promise.allSettled([
+      sendToN8n(outboundPayload),
+      sendToAppsScript(outboundPayload),
+    ]);
 
-    try {
-      const n8nResponse = await fetch(webhookConfig.url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify(outboundPayload),
-        signal: controller.signal,
-      });
+    const n8nOutcome: DeliveryOutcome =
+      n8nSettled.status === 'fulfilled'
+        ? n8nSettled.value
+        : {ok: false, isTimeout: false};
 
-      clearTimeout(timeoutId);
+    const appsScriptOutcome: DeliveryOutcome =
+      appsScriptSettled.status === 'fulfilled'
+        ? appsScriptSettled.value
+        : {ok: false, isTimeout: false};
 
-      if (!n8nResponse.ok) {
-        const message =
-          n8nResponse.status === 404
-            ? 'The booking webhook endpoint is currently inactive (HTTP 404). Please ensure the n8n workflow is active and published, then try again.'
-            : `Unable to deliver your appointment request right now (HTTP ${n8nResponse.status}). Please try again shortly.`;
+    if (n8nSettled.status === 'rejected') {
+      console.error(`[n8n] Unexpected delivery error for ${referenceId}.`);
+    }
+    if (appsScriptSettled.status === 'rejected') {
+      console.error(`[appsScript] Unexpected delivery error for ${referenceId}.`);
+    }
 
-        res.status(502).json({
-          ok: false,
-          error: message,
-        });
-        return;
-      }
+    const delivery = {
+      n8n: n8nOutcome.ok,
+      appsScript: appsScriptOutcome.ok,
+    };
 
+    if (delivery.n8n || delivery.appsScript) {
       res.status(200).json({
         ok: true,
         referenceId,
         submittedAt,
+        delivery,
       });
-    } catch (error) {
-      clearTimeout(timeoutId);
-      const isAbort = error instanceof Error && error.name === 'AbortError';
+      return;
+    }
+
+    const bothConfigErrors =
+      Boolean(n8nOutcome.isConfigError) &&
+      Boolean(appsScriptOutcome.isConfigError);
+    const anyTimeout = n8nOutcome.isTimeout || appsScriptOutcome.isTimeout;
+
+    if (bothConfigErrors) {
+      res.status(500).json({
+        ok: false,
+        error:
+          'Appointment booking is temporarily unavailable due to a server configuration issue. Please try again later.',
+        delivery,
+      });
+      return;
+    }
+
+    if (anyTimeout) {
       res.status(504).json({
         ok: false,
-        error: isAbort
-          ? 'The request timed out while connecting to the appointment service. Please try again.'
-          : 'Could not reach the appointment service right now. Please check your connection and try again.',
+        error:
+          'The request timed out while connecting to the appointment service. Please try again.',
+        delivery,
       });
+      return;
     }
+
+    res.status(502).json({
+      ok: false,
+      error:
+        'Unable to deliver your appointment request right now. Please try again shortly.',
+      delivery,
+    });
   });
 
   // Ensure unknown API routes never fall through to the frontend SPA HTML
