@@ -1,5 +1,5 @@
 import {type FormEvent, useEffect, useState} from 'react';
-import {AlertCircle, ArrowRight, ChevronDown, Loader2} from 'lucide-react';
+import {AlertCircle, ChevronDown, Loader2} from 'lucide-react';
 import {
   type CheckupFormData,
   FORM_TREATMENT_CHOICES,
@@ -175,13 +175,10 @@ export function CheckupForm({
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="bg-white/78 backdrop-blur-md border border-[#CFE3F6]/90 rounded-2xl shadow-[0_18px_48px_-22px_rgba(16,45,85,0.16)] p-6 sm:p-8 lg:p-10 space-y-6"
+      className="bg-white/78 backdrop-blur-md border border-[#CFE3F6]/90 rounded-xl sm:rounded-2xl shadow-[0_18px_48px_-22px_rgba(16,45,85,0.16)] p-4 sm:p-8 lg:p-10 space-y-3.5 sm:space-y-6"
     >
-      <div className="space-y-1.5">
-        <h3 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-[#102D55]">
-          Appointment Request
-        </h3>
-        <p className="text-sm text-[#526174]">
+      <div>
+        <p className="text-[11px] sm:text-sm text-[#526174] leading-snug sm:leading-normal">
           Share your contact details and treatment preference, and our clinic team will follow up to confirm your visit.
         </p>
       </div>
@@ -189,18 +186,18 @@ export function CheckupForm({
       {submitError && (
         <div
           role="alert"
-          className="flex items-start gap-3 p-4 rounded-xl bg-red-50 border border-red-200 text-red-900 text-sm"
+          className="flex items-start gap-2.5 sm:gap-3 p-3 sm:p-4 rounded-lg sm:rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs sm:text-sm"
         >
-          <AlertCircle className="w-5 h-5 text-red-700 shrink-0 mt-0.5" aria-hidden="true" />
+          <AlertCircle className="w-4 h-4 sm:w-5 sm:h-5 text-red-700 shrink-0 mt-0.5" aria-hidden="true" />
           <p className="leading-relaxed">{submitError}</p>
         </div>
       )}
 
-      <div className="space-y-5">
+      <div className="space-y-3 sm:space-y-5">
         <div>
           <label
             htmlFor="patient-name"
-            className="block text-sm font-medium text-[#102D55] mb-1.5"
+            className="block text-xs sm:text-sm font-medium text-[#102D55] mb-1 sm:mb-1.5"
           >
             Full name <span className="text-[#347BC2]" aria-hidden="true">*</span>
           </label>
@@ -215,14 +212,14 @@ export function CheckupForm({
             onChange={(event) => updateField('name', event.target.value)}
             aria-invalid={Boolean(fieldErrors.name)}
             aria-describedby={fieldErrors.name ? 'patient-name-error' : undefined}
-            className={`w-full min-h-[46px] px-4 py-2.5 text-base sm:text-sm text-[#102D55] placeholder:text-[#526174]/60 bg-[#F7FAFE]/60 rounded-xl border transition-colors focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#347BC2]/20 focus:border-[#347BC2] ${
+            className={`w-full min-h-[38px] sm:min-h-[46px] px-3 py-1.5 sm:px-4 sm:py-2.5 text-xs sm:text-sm text-[#102D55] placeholder:text-[11px] sm:placeholder:text-sm placeholder:text-[#526174]/60 bg-[#F7FAFE]/60 rounded-lg sm:rounded-xl border transition-colors focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#347BC2]/20 focus:border-[#347BC2] ${
               fieldErrors.name ? 'border-red-500 bg-white' : 'border-[#D4E3F5] hover:border-[#8DB9E8]'
             }`}
           />
           {fieldErrors.name && (
             <p
               id="patient-name-error"
-              className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-red-700"
+              className="mt-1 sm:mt-1.5 flex items-center gap-1.5 text-[11px] sm:text-xs font-medium text-red-700"
             >
               <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>{fieldErrors.name}</span>
@@ -230,11 +227,11 @@ export function CheckupForm({
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-5">
           <div>
             <label
               htmlFor="patient-email"
-              className="block text-sm font-medium text-[#102D55] mb-1.5"
+              className="block text-xs sm:text-sm font-medium text-[#102D55] mb-1 sm:mb-1.5"
             >
               Email address <span className="text-[#347BC2]" aria-hidden="true">*</span>
             </label>
@@ -250,14 +247,14 @@ export function CheckupForm({
               onChange={(event) => updateField('email', event.target.value)}
               aria-invalid={Boolean(fieldErrors.email)}
               aria-describedby={fieldErrors.email ? 'patient-email-error' : undefined}
-              className={`w-full min-h-[46px] px-4 py-2.5 text-base sm:text-sm text-[#102D55] placeholder:text-[#526174]/60 bg-[#F7FAFE]/60 rounded-xl border transition-colors focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#347BC2]/20 focus:border-[#347BC2] ${
+              className={`w-full min-h-[38px] sm:min-h-[46px] px-3 py-1.5 sm:px-4 sm:py-2.5 text-xs sm:text-sm text-[#102D55] placeholder:text-[11px] sm:placeholder:text-sm placeholder:text-[#526174]/60 bg-[#F7FAFE]/60 rounded-lg sm:rounded-xl border transition-colors focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#347BC2]/20 focus:border-[#347BC2] ${
                 fieldErrors.email ? 'border-red-500 bg-white' : 'border-[#D4E3F5] hover:border-[#8DB9E8]'
               }`}
             />
             {fieldErrors.email && (
               <p
                 id="patient-email-error"
-                className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-red-700"
+                className="mt-1 sm:mt-1.5 flex items-center gap-1.5 text-[11px] sm:text-xs font-medium text-red-700"
               >
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>{fieldErrors.email}</span>
@@ -268,7 +265,7 @@ export function CheckupForm({
           <div>
             <label
               htmlFor="patient-phone"
-              className="block text-sm font-medium text-[#102D55] mb-1.5"
+              className="block text-xs sm:text-sm font-medium text-[#102D55] mb-1 sm:mb-1.5"
             >
               Phone number <span className="text-[#347BC2]" aria-hidden="true">*</span>
             </label>
@@ -284,14 +281,14 @@ export function CheckupForm({
               onChange={(event) => updateField('phone', event.target.value)}
               aria-invalid={Boolean(fieldErrors.phone)}
               aria-describedby={fieldErrors.phone ? 'patient-phone-error' : undefined}
-              className={`w-full min-h-[46px] px-4 py-2.5 text-base sm:text-sm text-[#102D55] placeholder:text-[#526174]/60 bg-[#F7FAFE]/60 rounded-xl border transition-colors tabular-nums focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#347BC2]/20 focus:border-[#347BC2] ${
+              className={`w-full min-h-[38px] sm:min-h-[46px] px-3 py-1.5 sm:px-4 sm:py-2.5 text-xs sm:text-sm text-[#102D55] placeholder:text-[11px] sm:placeholder:text-sm placeholder:text-[#526174]/60 bg-[#F7FAFE]/60 rounded-lg sm:rounded-xl border transition-colors tabular-nums focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#347BC2]/20 focus:border-[#347BC2] ${
                 fieldErrors.phone ? 'border-red-500 bg-white' : 'border-[#D4E3F5] hover:border-[#8DB9E8]'
               }`}
             />
             {fieldErrors.phone && (
               <p
                 id="patient-phone-error"
-                className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-red-700"
+                className="mt-1 sm:mt-1.5 flex items-center gap-1.5 text-[11px] sm:text-xs font-medium text-red-700"
               >
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>{fieldErrors.phone}</span>
@@ -300,11 +297,11 @@ export function CheckupForm({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-5">
           <div>
             <label
               htmlFor="treatment-type"
-              className="block text-sm font-medium text-[#102D55] mb-1.5"
+              className="block text-xs sm:text-sm font-medium text-[#102D55] mb-1 sm:mb-1.5"
             >
               Selected treatment <span className="text-[#347BC2]" aria-hidden="true">*</span>
             </label>
@@ -319,7 +316,7 @@ export function CheckupForm({
                 aria-describedby={
                   fieldErrors.treatmentType ? 'treatment-type-error' : undefined
                 }
-                className={`w-full min-h-[46px] appearance-none pl-4 pr-10 py-2.5 text-base sm:text-sm text-[#102D55] bg-[#F7FAFE]/60 rounded-xl border transition-colors focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#347BC2]/20 focus:border-[#347BC2] ${
+                className={`w-full min-h-[38px] sm:min-h-[46px] appearance-none pl-3 pr-9 py-1.5 sm:pl-4 sm:pr-10 sm:py-2.5 text-xs sm:text-sm text-[#102D55] bg-[#F7FAFE]/60 rounded-lg sm:rounded-xl border transition-colors focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#347BC2]/20 focus:border-[#347BC2] ${
                   fieldErrors.treatmentType
                     ? 'border-red-500 bg-white'
                     : 'border-[#D4E3F5] hover:border-[#8DB9E8]'
@@ -332,14 +329,14 @@ export function CheckupForm({
                 ))}
               </select>
               <ChevronDown
-                className="w-4 h-4 text-[#526174] pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2"
+                className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#526174] pointer-events-none absolute right-3 sm:right-3.5 top-1/2 -translate-y-1/2"
                 aria-hidden="true"
               />
             </div>
             {fieldErrors.treatmentType && (
               <p
                 id="treatment-type-error"
-                className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-red-700"
+                className="mt-1 sm:mt-1.5 flex items-center gap-1.5 text-[11px] sm:text-xs font-medium text-red-700"
               >
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>{fieldErrors.treatmentType}</span>
@@ -350,7 +347,7 @@ export function CheckupForm({
           <div>
             <label
               htmlFor="preferred-date"
-              className="block text-sm font-medium text-[#102D55] mb-1.5"
+              className="block text-xs sm:text-sm font-medium text-[#102D55] mb-1 sm:mb-1.5"
             >
               Preferred appointment date{' '}
               <span className="text-[#526174]/75 font-normal">(optional)</span>
@@ -362,7 +359,7 @@ export function CheckupForm({
               min={todayIso}
               value={formData.preferredDate}
               onChange={(event) => updateField('preferredDate', event.target.value)}
-              className="w-full min-h-[46px] px-4 py-2.5 text-base sm:text-sm text-[#102D55] bg-[#F7FAFE]/60 rounded-xl border border-[#D4E3F5] hover:border-[#8DB9E8] transition-colors tabular-nums focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#347BC2]/20 focus:border-[#347BC2]"
+              className="w-full min-h-[38px] sm:min-h-[46px] px-3 py-1.5 sm:px-4 sm:py-2.5 text-xs sm:text-sm text-[#102D55] bg-[#F7FAFE]/60 rounded-lg sm:rounded-xl border border-[#D4E3F5] hover:border-[#8DB9E8] transition-colors tabular-nums focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#347BC2]/20 focus:border-[#347BC2]"
             />
           </div>
         </div>
@@ -370,7 +367,7 @@ export function CheckupForm({
         <div>
           <label
             htmlFor="patient-notes"
-            className="block text-sm font-medium text-[#102D55] mb-1.5"
+            className="block text-xs sm:text-sm font-medium text-[#102D55] mb-1 sm:mb-1.5"
           >
             Additional information{' '}
             <span className="text-[#526174]/75 font-normal">(optional)</span>
@@ -378,35 +375,29 @@ export function CheckupForm({
           <textarea
             id="patient-notes"
             name="notes"
-            rows={3}
+            rows={2}
             maxLength={1000}
             placeholder="Share any symptoms, preferred time of day, or questions for the dentist."
             value={formData.notes}
             onChange={(event) => updateField('notes', event.target.value)}
-            className="w-full px-4 py-3 text-base sm:text-sm text-[#102D55] placeholder:text-[#526174]/60 bg-[#F7FAFE]/60 rounded-xl border border-[#D4E3F5] hover:border-[#8DB9E8] transition-colors resize-y focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#347BC2]/20 focus:border-[#347BC2]"
+            className="w-full sm:min-h-[88px] px-3 py-2 sm:px-4 sm:py-3 text-xs sm:text-sm text-[#102D55] placeholder:text-[11px] sm:placeholder:text-sm placeholder:text-[#526174]/60 bg-[#F7FAFE]/60 rounded-lg sm:rounded-xl border border-[#D4E3F5] hover:border-[#8DB9E8] transition-colors resize-y focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#347BC2]/20 focus:border-[#347BC2]"
           />
         </div>
       </div>
 
-      <div className="pt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-t border-[#E5F1FF]">
-        <p className="text-xs text-[#526174] pt-2 sm:pt-0">
-          Your information is used strictly to schedule your Dental Care visit.
-        </p>
+      <div className="pt-2.5 sm:pt-3 flex justify-end border-t border-[#E5F1FF]">
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 min-h-[48px] text-sm font-semibold text-white bg-[#347BC2] hover:bg-[#2664A3] active:bg-[#1E5287] disabled:bg-[#347BC2]/60 disabled:cursor-not-allowed rounded-xl shadow-xs transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#347BC2]"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[42px] sm:px-6 sm:py-3.5 sm:min-h-[48px] text-xs sm:text-sm font-semibold text-white bg-[#347BC2] hover:bg-[#2664A3] active:bg-[#1E5287] disabled:bg-[#347BC2]/60 disabled:cursor-not-allowed rounded-lg sm:rounded-xl shadow-xs transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#347BC2]"
         >
           {isSubmitting ? (
             <>
               <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-              <span>Submitting Request...</span>
+              <span>Submitting...</span>
             </>
           ) : (
-            <>
-              <span>Submit Appointment Request</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </>
+            <span>Submit</span>
           )}
         </button>
       </div>

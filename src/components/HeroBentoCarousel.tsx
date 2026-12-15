@@ -17,13 +17,13 @@ export function HeroBentoCarousel({onNavigateSection}: HeroBentoCarouselProps) {
     <section
       id="home"
       aria-label="Dental Care hero showcase"
-      className="bg-white border-b border-[#E6EFF8]"
+      className="hidden lg:block bg-white border-b border-[#E6EFF8]"
     >
-      <div className="max-w-[1380px] mx-auto px-4 sm:px-6 pt-4 pb-8 lg:pt-5 lg:pb-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 lg:h-[620px]">
-          {/* Left Column: Clinic Space Photo + Practical Clinic Info */}
-          <div className="order-2 lg:order-1 lg:col-span-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 lg:grid-rows-2 gap-3.5 lg:h-full">
-            <div className="overflow-hidden rounded-xl border border-[#E5EFFA] bg-[#F2F7FC] min-h-[220px] lg:h-full">
+      <div className="max-w-[1380px] mx-auto px-4 sm:px-6 pt-3 pb-5 sm:pt-4 sm:pb-6 lg:pt-5 lg:pb-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-3.5 lg:h-[620px]">
+          {/* Left Column: Clinic Space Photo (desktop only) + Practical Clinic Info */}
+          <div className="order-2 lg:order-1 lg:col-span-3 lg:grid lg:grid-cols-1 lg:grid-rows-2 lg:gap-3.5 lg:h-full">
+            <div className="hidden lg:block overflow-hidden rounded-xl border border-[#E5EFFA] bg-[#F2F7FC] lg:h-full">
               <ClinicImage
                 src="/src/assets/images/hero_jabalpur_clinic_exterior_1797324308991.jpg"
                 alt="Exterior storefront of Dental Care by Dr. Aanya Mehta with navy signboard, glass entrance, and granite steps in Wright Town, Jabalpur"
@@ -33,13 +33,13 @@ export function HeroBentoCarousel({onNavigateSection}: HeroBentoCarouselProps) {
               />
             </div>
 
-            <div className="rounded-xl p-6 flex flex-col justify-between gap-4 bg-[#F5FAFF] border border-[#DCE8F7] h-full">
-              <div className="space-y-3.5">
+            <div className="rounded-xl p-5 lg:p-6 flex flex-col justify-between gap-3.5 lg:gap-4 bg-[#F5FAFF] border border-[#DCE8F7] h-full">
+              <div className="space-y-3 lg:space-y-3.5">
                 <h2 className="font-display text-base sm:text-lg font-bold tracking-tight text-[#102D55]">
                   Clinic Details
                 </h2>
 
-                <ul className="space-y-2.5 text-sm text-[#43566B]">
+                <ul className="space-y-2 lg:space-y-2.5 text-sm text-[#43566B]">
                   <li className="flex items-start gap-2.5">
                     <Stethoscope
                       className="w-4 h-4 text-[#347BC2] shrink-0 mt-0.5"
@@ -80,24 +80,24 @@ export function HeroBentoCarousel({onNavigateSection}: HeroBentoCarouselProps) {
             </div>
           </div>
 
-          {/* Center Dominant Focal Editorial Card (Preserved) */}
-          <div className="order-1 lg:order-2 lg:col-span-6 relative overflow-hidden rounded-xl border border-[#E5EFFA] bg-[#F2F7FC] min-h-[470px] sm:min-h-[520px] lg:h-full">
+          {/* Center Dominant Focal Editorial Card (Compact on mobile, Full photo card on desktop) */}
+          <div className="order-1 lg:order-2 lg:col-span-6 relative overflow-hidden rounded-xl border border-[#DCE8F7] lg:border-[#E5EFFA] bg-gradient-to-br from-[#F5FAFF] via-white to-[#EAF4FB] lg:bg-none lg:bg-[#F2F7FC] lg:h-full">
             <ClinicImage
               src="/src/assets/images/bento_smile_hero_1797312123981.jpg"
               alt="Warm natural smile portrait representing comfortable preventive dental care"
               fallbackTitle="Natural Healthy Smile"
               loading="eager"
-              className="w-full h-full object-cover object-top"
+              className="hidden lg:block w-full h-full object-cover object-top"
             />
 
-            {/* Luminous white editorial bottom scrim for high text contrast */}
+            {/* Luminous white editorial bottom scrim for high text contrast (desktop photo overlay) */}
             <div
               aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-t from-white via-white/90 via-[36%] to-transparent"
+              className="hidden lg:block absolute inset-0 bg-gradient-to-t from-white via-white/90 via-[36%] to-transparent"
             />
 
-            <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8 lg:p-9 space-y-4">
-              <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.65rem] font-bold leading-[1.06] tracking-tight text-[#102D55] [text-wrap:balance] max-w-lg">
+            <div className="relative p-5 sm:p-7 space-y-3 lg:space-y-4 lg:absolute lg:inset-x-0 lg:bottom-0 lg:p-9">
+              <h1 className="font-display text-[1.75rem] sm:text-4xl lg:text-[2.65rem] font-bold leading-[1.08] lg:leading-[1.06] tracking-tight text-[#102D55] [text-wrap:balance] max-w-lg">
                 Confidence starts with a smile
               </h1>
 
@@ -117,8 +117,8 @@ export function HeroBentoCarousel({onNavigateSection}: HeroBentoCarouselProps) {
             </div>
           </div>
 
-          {/* Right Column: Dental Services Overview + Warm Chairside Care Photo */}
-          <div className="order-3 lg:col-span-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 lg:grid-rows-2 gap-3.5 lg:h-full">
+          {/* Right Column: Dental Services Overview + Treatment Suite Photo (desktop only) */}
+          <div className="hidden lg:grid lg:order-3 lg:col-span-3 lg:grid-cols-1 lg:grid-rows-2 gap-3.5 lg:h-full">
             <div className="rounded-xl p-6 flex flex-col justify-between gap-4 bg-gradient-to-br from-[#D9F3F2] via-[#E8F4FF] to-[#F5FAFF] border border-[#D4E7F5] h-full">
               <div className="space-y-3">
                 <h2 className="font-display text-base sm:text-lg font-bold tracking-tight text-[#102D55]">
@@ -145,7 +145,7 @@ export function HeroBentoCarousel({onNavigateSection}: HeroBentoCarouselProps) {
               </div>
             </div>
 
-            <div className="overflow-hidden rounded-xl border border-[#E5EFFA] bg-[#F2F7FC] min-h-[220px] lg:h-full">
+            <div className="overflow-hidden rounded-xl border border-[#E5EFFA] bg-[#F2F7FC] lg:h-full">
               <ClinicImage
                 src="/src/assets/images/hero_clinic_interior_1797324900027.jpg"
                 alt="Bright, spotless modern dental treatment suite inside Dental Care with an ice-blue and navy ergonomic dental chair, natural wood cabinetry, and daylight windows"

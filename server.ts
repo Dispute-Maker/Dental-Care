@@ -57,10 +57,25 @@ interface DeliveryOutcome {
   ok: boolean;
   isTimeout: boolean;
   isConfigError?: boolean;
+  reason?: string;
+}
+
+function stripSurroundingQuotes(value: string): string {
+  const trimmed = value.trim();
+  if (
+    trimmed.length >= 2 &&
+    ((trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+      (trimmed.startsWith("'") && trimmed.endsWith("'")))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
 }
 
 function resolveWebhookUrl(): {url?: string; error?: string} {
-  const configured = process.env.N8N_WEBHOOK_URL?.trim();
+  const configured = process.env.N8N_WEBHOOK_URL
+    ? stripSurroundingQuotes(process.env.N8N_WEBHOOK_URL)
+    : '';
   if (!configured) {
     return {url: DEFAULT_N8N_WEBHOOK_URL};
   }
@@ -96,7 +111,9 @@ function resolveWebhookUrl(): {url?: string; error?: string} {
 }
 
 function resolveAppsScriptUrl(): {url?: string; error?: string} {
-  const configured = process.env.APPS_SCRIPT_URL?.trim();
+  const configured = process.env.APPS_SCRIPT_URL
+    ? stripSurroundingQuotes(process.env.APPS_SCRIPT_URL)
+    : '';
   if (!configured) {
     return {error: 'Server configuration error: APPS_SCRIPT_URL is not configured.'};
   }
@@ -129,45 +146,99 @@ function resolveAppsScriptUrl(): {url?: string; error?: string} {
   return {url: parsed.toString()};
 }
 
+async function postToN8nUrl(
+  url: string,
+  payload: OutboundAppointmentPayload,
+  signal: AbortSignal,
+): Promise<{ok: boolean; status: number; detail?: string}> {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify(payload),
+    signal,
+  });
+
+  if (response.ok) {
+    return {ok: true, status: response.status};
+  }
+
+  let detail: string | undefined;
+  try {
+    const bodyText = await response.text();
+    const parsed = JSON.parse(bodyText) as {message?: unknown; hint?: unknown};
+    if (typeof parsed.message === 'string' && parsed.message.trim()) {
+      detail = parsed.message.trim().slice(0, 160);
+    }
+  } catch {
+    // Ignore non-JSON error responses
+  }
+
+  return {ok: false, status: response.status, detail};
+}
+
 async function sendToN8n(
   payload: OutboundAppointmentPayload,
 ): Promise<DeliveryOutcome> {
   const webhookConfig = resolveWebhookUrl();
   if (!webhookConfig.url) {
-    console.error(`[n8n] ${webhookConfig.error}`);
-    return {ok: false, isTimeout: false, isConfigError: true};
+    return {
+      ok: false,
+      isTimeout: false,
+      isConfigError: true,
+      reason: webhookConfig.error,
+    };
   }
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
   try {
-    const response = await fetch(webhookConfig.url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify(payload),
-      signal: controller.signal,
-    });
+    let targetUrl = webhookConfig.url;
+    let attempt = await postToN8nUrl(targetUrl, payload, controller.signal);
 
-    if (!response.ok) {
-      console.error(
-        `[n8n] Delivery failed for ${payload.referenceId} with HTTP ${response.status}.`,
-      );
-      return {ok: false, isTimeout: false};
+    if (attempt.ok) {
+      return {ok: true, isTimeout: false};
     }
 
-    return {ok: true, isTimeout: false};
+    // If a test webhook URL (/webhook-test/) returned 404, fall back to the production /webhook/ URL
+    if (attempt.status === 404 && targetUrl.includes('/webhook-test/')) {
+      targetUrl = targetUrl.replace('/webhook-test/', '/webhook/');
+      attempt = await postToN8nUrl(targetUrl, payload, controller.signal);
+      if (attempt.ok) {
+        return {ok: true, isTimeout: false};
+      }
+    }
+
+    // Retry once on transient n8n Cloud wake-up / redeploy status codes
+    if (
+      attempt.status === 404 ||
+      attempt.status === 502 ||
+      attempt.status === 503 ||
+      attempt.status === 504
+    ) {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      attempt = await postToN8nUrl(targetUrl, payload, controller.signal);
+      if (attempt.ok) {
+        return {ok: true, isTimeout: false};
+      }
+    }
+
+    const detailSuffix = attempt.detail ? ` (${attempt.detail})` : '';
+    return {
+      ok: false,
+      isTimeout: false,
+      reason: `HTTP ${attempt.status}${detailSuffix}`,
+    };
   } catch (error) {
     const isAbort = error instanceof Error && error.name === 'AbortError';
-    console.error(
-      `[n8n] Delivery error for ${payload.referenceId}: ${
-        isAbort ? 'request timed out' : 'network request failed'
-      }.`,
-    );
-    return {ok: false, isTimeout: isAbort};
+    return {
+      ok: false,
+      isTimeout: isAbort,
+      reason: isAbort ? 'request timed out' : 'network request failed',
+    };
   } finally {
     clearTimeout(timeoutId);
   }
@@ -178,8 +249,12 @@ async function sendToAppsScript(
 ): Promise<DeliveryOutcome> {
   const appsScriptConfig = resolveAppsScriptUrl();
   if (!appsScriptConfig.url) {
-    console.error(`[appsScript] ${appsScriptConfig.error}`);
-    return {ok: false, isTimeout: false, isConfigError: true};
+    return {
+      ok: false,
+      isTimeout: false,
+      isConfigError: true,
+      reason: appsScriptConfig.error,
+    };
   }
 
   const controller = new AbortController();
@@ -367,19 +442,12 @@ async function startServer() {
     const n8nOutcome: DeliveryOutcome =
       n8nSettled.status === 'fulfilled'
         ? n8nSettled.value
-        : {ok: false, isTimeout: false};
+        : {ok: false, isTimeout: false, reason: 'unexpected delivery error'};
 
     const appsScriptOutcome: DeliveryOutcome =
       appsScriptSettled.status === 'fulfilled'
         ? appsScriptSettled.value
-        : {ok: false, isTimeout: false};
-
-    if (n8nSettled.status === 'rejected') {
-      console.error(`[n8n] Unexpected delivery error for ${referenceId}.`);
-    }
-    if (appsScriptSettled.status === 'rejected') {
-      console.error(`[appsScript] Unexpected delivery error for ${referenceId}.`);
-    }
+        : {ok: false, isTimeout: false, reason: 'unexpected delivery error'};
 
     const delivery = {
       n8n: n8nOutcome.ok,
@@ -387,6 +455,16 @@ async function startServer() {
     };
 
     if (delivery.n8n || delivery.appsScript) {
+      if (!delivery.n8n) {
+        console.warn(
+          `[n8n] Secondary delivery skipped/failed for ${referenceId}: ${n8nOutcome.reason ?? 'unknown error'}.`,
+        );
+      }
+      if (!delivery.appsScript && !appsScriptOutcome.isConfigError) {
+        console.warn(
+          `[appsScript] Secondary delivery failed for ${referenceId}: ${appsScriptOutcome.reason ?? 'unknown error'}.`,
+        );
+      }
       res.status(200).json({
         ok: true,
         referenceId,
@@ -395,6 +473,10 @@ async function startServer() {
       });
       return;
     }
+
+    console.error(
+      `[checkup-inquiry] All delivery channels failed for ${referenceId}. n8n: ${n8nOutcome.reason ?? 'failed'}; appsScript: ${appsScriptOutcome.reason ?? 'failed'}.`,
+    );
 
     const bothConfigErrors =
       Boolean(n8nOutcome.isConfigError) &&
