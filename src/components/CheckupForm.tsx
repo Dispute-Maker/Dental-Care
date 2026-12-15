@@ -175,7 +175,7 @@ export function CheckupForm({
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="bg-white border border-[#DCE8F7] rounded-2xl shadow-[0_14px_38px_-18px_rgba(16,45,85,0.14)] p-6 sm:p-8 lg:p-10 space-y-6"
+      className="bg-white/78 backdrop-blur-md border border-[#CFE3F6]/90 rounded-2xl shadow-[0_18px_48px_-22px_rgba(16,45,85,0.16)] p-6 sm:p-8 lg:p-10 space-y-6"
     >
       <div className="space-y-1.5">
         <h3 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-[#102D55]">
