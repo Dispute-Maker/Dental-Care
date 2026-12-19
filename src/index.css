@@ -17,8 +17,19 @@
   html {
     scroll-behavior: smooth;
     font-family: var(--font-sans);
-    background-color: #F7FAFE;
+    background-color: #F4F9FF;
     color: #102D55;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: #F4F9FF;
+    background-image:
+      radial-gradient(ellipse 75% 42% at 8% 6%, rgba(205, 240, 240, 0.78), transparent 65%),
+      radial-gradient(ellipse 68% 38% at 92% 16%, rgba(200, 226, 255, 0.82), transparent 65%),
+      radial-gradient(ellipse 72% 42% at 14% 52%, rgba(208, 241, 240, 0.62), transparent 68%),
+      radial-gradient(ellipse 68% 42% at 88% 80%, rgba(200, 226, 255, 0.78), transparent 66%),
+      linear-gradient(180deg, #F8FBFF 0%, #EAF4FF 28%, #EFFAF9 56%, #E8F3FF 82%, #DFEEFF 100%);
   }
 
   h1,

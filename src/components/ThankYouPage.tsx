@@ -35,7 +35,7 @@ export function ThankYouPage({record, onReturnHome}: ThankYouPageProps) {
   const firstName = record?.name.trim().split(/\s+/)[0] || '';
 
   return (
-    <main className="min-h-[calc(100vh-4rem)] py-16 sm:py-24 px-5 sm:px-6 bg-gradient-to-b from-[#E5F1FF]/55 via-[#F7FAFE] to-[#F7FAFE]">
+    <main className="min-h-[calc(100vh-4rem)] py-16 sm:py-24 px-5 sm:px-6 bg-transparent">
       <div className="max-w-3xl mx-auto space-y-10">
         <div className="space-y-4">
           <div className="inline-flex items-center gap-2.5 text-sm font-medium text-[#347BC2]">

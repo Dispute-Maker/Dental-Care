@@ -96,7 +96,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen flex flex-col bg-[#F7FAFE] text-[#102D55]">
+      <div className="min-h-screen flex flex-col text-[#102D55]">
         <Header onNavigateHome={handleNavigateHome} />
 
         {route === 'thank-you' ? (
@@ -109,10 +109,10 @@ export default function App() {
             {/* Interactive 4-Slide Bento Mosaic Hero Carousel */}
             <HeroBentoCarousel onNavigateSection={scrollToSection} />
 
-            {/* About Dr. Aanya Mehta & Sample Patient Perspectives */}
+            {/* About Dr. Aanya Mehta */}
             <section
               id="about"
-              className="bg-white border-b border-[#E6EFF8] py-5 sm:py-10 lg:py-24 scroll-mt-16"
+              className="bg-transparent py-5 sm:py-8 lg:py-10 scroll-mt-16"
             >
               <div className="max-w-6xl mx-auto px-4 sm:px-6">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 lg:gap-12 items-stretch">
@@ -155,7 +155,7 @@ export default function App() {
                     whileInView={{opacity: 1, y: 0}}
                     viewport={{once: true, amount: 0.2}}
                     transition={{duration: 0.45, delay: 0.06, ease: SECTION_EASE}}
-                    className="lg:col-span-7 flex flex-col justify-center gap-4 sm:gap-5 lg:gap-7 rounded-2xl bg-gradient-to-br from-[#F7FAFE] via-white to-[#EDF6FD] border border-[#E2ECF8] p-4 sm:p-6 lg:p-10"
+                    className="lg:col-span-7 flex flex-col justify-center gap-4 sm:gap-5 lg:gap-7 rounded-2xl bg-white/82 backdrop-blur-sm border border-[#D4E6F8] shadow-[0_14px_38px_-24px_rgba(16,45,85,0.16)] p-4 sm:p-6 lg:p-10"
                   >
                     <div className="space-y-3 sm:space-y-4">
                       <div className="flex items-center gap-3.5 sm:gap-4 lg:block">
@@ -215,14 +215,14 @@ export default function App() {
             {/* Treatments Section */}
             <section
               id="treatments"
-              className="max-w-6xl mx-auto px-4 sm:px-6 py-7 sm:py-14 lg:py-24 scroll-mt-16"
+              className="max-w-6xl mx-auto px-4 sm:px-6 py-7 sm:py-10 lg:py-12 scroll-mt-16"
             >
               <motion.div
                 initial={{opacity: 0, y: 12}}
                 whileInView={{opacity: 1, y: 0}}
                 viewport={{once: true, amount: 0.2}}
                 transition={{duration: 0.45, ease: SECTION_EASE}}
-                className="text-center max-w-xl mx-auto mb-5 sm:mb-10 lg:mb-12"
+                className="text-center max-w-xl mx-auto mb-5 sm:mb-8 lg:mb-9"
               >
                 <h2 className="inline-flex items-center justify-center gap-2.5 sm:gap-3 font-display text-2xl sm:text-4xl lg:text-[2.65rem] font-bold tracking-tight text-[#102D55]">
                   <span>Our Treatments</span>
@@ -299,7 +299,7 @@ export default function App() {
             {/* Appointment Booking Section */}
             <section
               id="book-appointment"
-              className="relative overflow-hidden bg-[#F8FBFF] border-t border-[#E6EFF8] py-10 sm:py-14 lg:py-24 scroll-mt-16"
+              className="relative overflow-hidden bg-transparent py-8 sm:py-11 lg:py-14 scroll-mt-16"
             >
               {/* Minimalist Architectural Line-Art Backdrop */}
               <div
@@ -321,8 +321,8 @@ export default function App() {
                       gradientUnits="userSpaceOnUse"
                       gradientTransform="translate(220 210) rotate(35) scale(520 420)"
                     >
-                      <stop stopColor="#E5F1FF" stopOpacity="0.95" />
-                      <stop offset="1" stopColor="#F8FBFF" stopOpacity="0" />
+                      <stop stopColor="#DCEEFF" stopOpacity="0.55" />
+                      <stop offset="1" stopColor="#DCEEFF" stopOpacity="0" />
                     </radialGradient>
                     <radialGradient
                       id="bookingGlowRight"
@@ -332,8 +332,8 @@ export default function App() {
                       gradientUnits="userSpaceOnUse"
                       gradientTransform="translate(1220 650) rotate(-25) scale(540 420)"
                     >
-                      <stop stopColor="#D9F3F2" stopOpacity="0.85" />
-                      <stop offset="1" stopColor="#F8FBFF" stopOpacity="0" />
+                      <stop stopColor="#C8F0EE" stopOpacity="0.55" />
+                      <stop offset="1" stopColor="#C8F0EE" stopOpacity="0" />
                     </radialGradient>
                   </defs>
 
@@ -419,7 +419,7 @@ export default function App() {
             {/* Contact & Clinic Details Section */}
             <section
               id="contact"
-              className="bg-white border-t border-[#E6EFF8] py-7 sm:py-12 lg:py-16 scroll-mt-16"
+              className="bg-transparent py-7 sm:py-10 lg:py-12 scroll-mt-16"
             >
               <div className="max-w-4xl mx-auto px-4 sm:px-6 space-y-5 sm:space-y-8">
                 <div className="text-center max-w-xl mx-auto space-y-1 sm:space-y-1.5">
@@ -436,8 +436,8 @@ export default function App() {
                   </p>
                 </div>
 
-                <dl className="grid grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] sm:grid-cols-2 border-y border-[#E6EFF8] text-xs sm:text-sm">
-                  <div className="col-span-2 sm:col-span-1 py-3 sm:py-5 sm:pr-8 flex items-start gap-3 sm:gap-4 border-b border-[#E6EFF8] sm:border-r">
+                <dl className="grid grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] sm:grid-cols-2 border-y border-[#C6DCF2] text-xs sm:text-sm">
+                  <div className="col-span-2 sm:col-span-1 py-3 sm:py-5 sm:pr-8 flex items-start gap-3 sm:gap-4 border-b border-[#C6DCF2] sm:border-r">
                     <MapPin
                       className="w-4 h-4 sm:w-5 sm:h-5 text-[#347BC2] shrink-0 mt-0.5"
                       aria-hidden="true"
@@ -463,7 +463,7 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div className="col-span-1 py-3 pr-2.5 sm:py-5 sm:pr-0 sm:pl-8 flex items-start gap-2 sm:gap-4 border-b border-r sm:border-r-0 border-[#E6EFF8]">
+                  <div className="col-span-1 py-3 pr-2.5 sm:py-5 sm:pr-0 sm:pl-8 flex items-start gap-2 sm:gap-4 border-b border-r sm:border-r-0 border-[#C6DCF2]">
                     <Phone
                       className="w-3.5 h-3.5 sm:w-5 sm:h-5 text-[#347BC2] shrink-0 mt-0.5"
                       aria-hidden="true"
@@ -478,7 +478,7 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div className="col-span-1 py-3 pl-2.5 sm:py-5 sm:pl-0 sm:pr-8 flex items-start gap-2 sm:gap-4 border-b sm:border-b-0 sm:border-r border-[#E6EFF8]">
+                  <div className="col-span-1 py-3 pl-2.5 sm:py-5 sm:pl-0 sm:pr-8 flex items-start gap-2 sm:gap-4 border-b sm:border-b-0 sm:border-r border-[#C6DCF2]">
                     <Mail
                       className="w-3.5 h-3.5 sm:w-5 sm:h-5 text-[#347BC2] shrink-0 mt-0.5"
                       aria-hidden="true"

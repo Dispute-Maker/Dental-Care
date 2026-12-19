@@ -66,7 +66,7 @@ export function Header({onNavigateHome}: HeaderProps) {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-[#E6EFF8]">
+      <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-[#D6E6F6]/75">
         <div className="max-w-[1380px] mx-auto px-5 sm:px-6 h-16 flex items-center justify-between gap-4">
           {/* Left: Brand Wordmark */}
           <div className="flex items-center justify-start">
